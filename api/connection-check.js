@@ -3,7 +3,7 @@ export default async function handler(req, res) {
   const reply = (status, data) => {
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60');
+    res.setHeader('Cache-Control', 'no-store');
     return res.status(status).end(JSON.stringify(data));
   };
   if (req.method !== 'GET') return reply(405, {ok:false, error:'METHOD_NOT_ALLOWED'});
