@@ -1,1 +1,15 @@
-{"name":"lg-noeun-wedding","private":true,"type":"module","engines":{"node":">=22"},"scripts":{"test":"node --test tests/*.test.js"}}
+{
+  "name": "lg-wedding",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "keys": "node scripts/generate-admin.js"
+  },
+  "dependencies": {
+    "web-push": "^3.6.7"
+  }
+}
