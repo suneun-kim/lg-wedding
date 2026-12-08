@@ -10,6 +10,7 @@
     "keys": "node scripts/generate-admin.js"
   },
   "dependencies": {
-    "web-push": "^3.6.7"
+    "web-push": "^3.6.7",
+    "@vercel/functions": "^2.0.0"
   }
 }

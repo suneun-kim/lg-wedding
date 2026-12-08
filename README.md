@@ -1,6 +1,14 @@
-# LG전자 베스트샵 노은점 견적 관리 — 구글 연동 시험판
+# LG전자 베스트샵 노은점 견적 관리 — 속도 및 리뷰 개선 시험판
 
-기존 고객용 HTML/CSS와 관리자 레이아웃 유지. Supabase/Brevo 대신 Apps Script, Google Sheets, Google Drive, MailApp을 사용합니다. 이 버전은 실제 고객 접수용으로 검증되지 않았습니다. Vercel Hobby에서는 개인 정보 없는 테스트만 하세요.
+기존 고객용 HTML/CSS와 관리자 레이아웃 유지.
+
+## 기존 구글 연동 사용자 업데이트
+1. 기존 Apps Script Code.gs를 동봉 Google-Code.gs로 교체하고 저장 → 배포 관리 → 기존 웹 앱 수정 → 새 버전 → 배포. 기존 속성/URL/키 유지. 기존 저장소 설정은 이미 완료되었으면 다시 실행할 필요 없음.
+2. 기존 GitHub 저장소에 ZIP 내부 파일 전체 덮어쓰기, 기존 프로젝트 자동 재배포 확인. 환경변수나 관리자 인증키를 다시 생성하지 않음.
+3. 관리자 로그인 상태에서 가상 신청을 다시 테스트하고 실제 소요 시간, 파일 저장 및 메일/푸시 확인. LIVE_ENABLED=no 유지.
+4. `/api/reviews`는 LG 공식 노은점 공개 리뷰 페이지의 명확한 네이버 방문자 리뷰 블록을 파싱하여 최근 60일, 최신순 최대 20개를 반환하는 시험 기능. 최대 1시간 CDN 캐시, 실패하면 네이버 방문자 리뷰 직결 링크만 표시. 실제 LG HTML 및 Vercel 접근은 검증하지 못했으며 공식 API가 아님. 작성자 재게시 동의와 원본 서비스 이용조건 확인 후 사용.
+5. 총 2.5 MiB 이하 첨부/모델 신청은 한 번의 저장 요청, 큰 첨부는 기존 분할 전송. 저장 성공 응답 후 waitUntil을 통한 알림 발송, 실패/시간 초과 가능성 있어 관리 화면과 일일 점검 필요. 실제 시간은 배포 후 측정.
+ Supabase/Brevo 대신 Apps Script, Google Sheets, Google Drive, MailApp을 사용합니다. 이 버전은 실제 고객 접수용으로 검증되지 않았습니다. Vercel Hobby에서는 개인 정보 없는 테스트만 하세요.
 
 ## 1. 기존 Google Apps Script 프로젝트
 - 스크립트 속성 SPREADSHEET_ID, FOLDER_ID, GAS_SHARED_SECRET을 유지합니다. ALERT_EMAIL 속성에 승인된 수신 이메일을 입력합니다.
