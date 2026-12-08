@@ -59,6 +59,4 @@
     "api/*.js": {
       "maxDuration": 60
     }
-  },
-  "public": false
 }
