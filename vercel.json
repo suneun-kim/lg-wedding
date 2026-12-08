@@ -32,7 +32,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'sha256-Dknk4iuQgmY0NNwZKxrMP1yaigEqMIEjWmu16LU6ezU=' 'sha256-mcSBiH7BMuuxhrcIeWKanGtmtWdQEuDdkZWWRA/zvqU=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+          "value": "default-src 'self'; script-src 'self' 'sha256-Dknk4iuQgmY0NNwZKxrMP1yaigEqMIEjWmu16LU6ezU=' 'sha256-fpjuZBdw0khC2srsudaBj43fDLpW3agNuozjfKDT8Qg=' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
         }
       ]
     },
@@ -59,4 +59,5 @@
     "api/*.js": {
       "maxDuration": 60
     }
+  }
 }
