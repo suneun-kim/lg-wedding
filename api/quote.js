@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import {gas} from '../lib/gas.js';
+import {directReady,saveDirectTest} from '../lib/google-direct.js';
 import {configured,testConfigured,mustLive,origin,body,json,handle,ip,limit,captcha,validate,sha,eq,uuid,bad,receipt,matchesFile,CHUNK,sendAlert,HttpError,hmac} from '../lib/core.js';
 const FAST_MAX=3072*1024;
 async function respondSaved(res,saved,notify){
@@ -18,8 +19,8 @@ export default async function handler(req,res){try{
   if(configured())await captcha(b.payload?.turnstile,req);
   const request_hash=sha(JSON.stringify([data,files,encoded.map(x=>sha(x))]));
   const row={id:b.id,ticket_hash:sha(b.ticket),request_hash,data,files,status:'uploading',created_at:new Date().toISOString(),alert_state:'waiting',alert_attempts:0,alert_channels:{},admin_note:'',reviewed_at:null};
-  const started=Date.now();const saved=await gas('direct',{row,encoded,rateKey:hmac(process.env.SESSION_SECRET,'init:'+ip(req)),globalKey:hmac(process.env.SESSION_SECRET,'global-init')});if(saved.limited)throw new HttpError(429,'요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.');
-  res.setHeader('Server-Timing','google;dur='+(Date.now()-started));await respondSaved(res,saved.row,saved.fresh||['waiting','failed','partial'].includes(saved.row.alert_state));return;
+  const started=Date.now();const directTest=!configured()&&testConfigured(req)&&directReady();const saved=directTest?await saveDirectTest(row,encoded):await gas('direct',{row,encoded,rateKey:hmac(process.env.SESSION_SECRET,'init:'+ip(req)),globalKey:hmac(process.env.SESSION_SECRET,'global-init')});if(saved.limited)throw new HttpError(429,'요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.');
+  res.setHeader('Server-Timing','google;dur='+(Date.now()-started)+(saved.timing?','+Object.entries(saved.timing).map(([k,v])=>k+';dur='+v).join(','):''));res.setHeader('X-Noeun-Storage',directTest?'google-api-test':'apps-script');await respondSaved(res,saved.row,saved.fresh||['waiting','failed','partial'].includes(saved.row.alert_state));return;
  }
  if(b.action==='part'){
   if(!uuid(b.id)||typeof b.ticket!=='string'||!/^[a-f0-9]{64}$/.test(b.ticket)||!Number.isInteger(b.index)||!Number.isInteger(b.part)||typeof b.base64!=='string'||b.base64.length>CHUNK*4/3+4||!/^[A-Za-z0-9+/]+={0,2}$/.test(b.base64))bad();
