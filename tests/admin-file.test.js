@@ -1,0 +1,6 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {directFilePart} from '../lib/google-direct.js';
+import {session,authed} from '../lib/core.js';
+test('direct attachment range, full response fallback and wrong range rejection',async()=>{Object.assign(process.env,{GOOGLE_CLIENT_ID:'x',GOOGLE_CLIENT_SECRET:'x',GOOGLE_REFRESH_TOKEN:'x',GOOGLE_FOLDER_ID:'x',GOOGLE_SHEET_ID:'x'});const original=globalThis.fetch;let mode=0;globalThis.fetch=async(u,o)=>{if(u.includes('oauth2'))return Response.json({access_token:'mock'});assert.equal(o.headers.Range,'bytes=2-3');if(mode===0)return new Response('cd',{status:206,headers:{'content-range':'bytes 2-3/5'}});if(mode===1)return new Response('abcde');return new Response('cd',{status:206,headers:{'content-range':'bytes 0-1/5'}})};try{const f={drive_id:'test',size:5};assert.equal(await directFilePart(f,1,2),'Y2Q=');mode=1;assert.equal(await directFilePart(f,1,2),'Y2Q=');mode=2;await assert.rejects(directFilePart(f,1,2));}finally{globalThis.fetch=original}});
+test('password change invalidates existing session',()=>{process.env.SESSION_SECRET='x'.repeat(64);process.env.ADMIN_PASSWORD_HASH='old';const req={headers:{cookie:'__Host-noeun='+session(true)}};assert(authed(req));process.env.ADMIN_PASSWORD_HASH='new';assert(!authed(req));});
