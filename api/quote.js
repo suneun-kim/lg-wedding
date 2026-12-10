@@ -11,6 +11,17 @@ export default async function handler(req,res){try{
  if(req.method==='GET')return json(res,200,{ready:configured()||testConfigured(req),test:!configured()&&testConfigured(req),turnstileSiteKey:configured()?process.env.TURNSTILE_SITE_KEY:'',instagram:process.env.INSTAGRAM_URL||'',naverReviewUrl:process.env.NAVER_REVIEW_URL||'',privacyPolicyUrl:configured()?process.env.PRIVACY_POLICY_URL:''});
  if(req.method!=='POST')return json(res,405,{error:'잘못된 요청입니다.'});mustLive(req);origin(req);
  let b=req.body;if(typeof b==='string')b=JSON.parse(b);if(!b||typeof b!=='object')bad();
+ if(b.action==='cf-stage-ticket'){
+  // This release is administrator-only. Never enable public intake here.
+  if(configured()||!testConfigured(req))throw new HttpError(403,'관리자 통합 테스트 전용입니다.');
+  const key=process.env.CF_ALERT_SECRET;if(!key||key.length<32)throw new HttpError(503,'연동 키 설정을 확인해 주세요.');
+  const {data,files}=validate(b.payload,b.files);
+  if(!data.name.startsWith('테스트')||data.phone!=='010-0000-0000')bad('가상 테스트 정보만 입력해 주세요.');
+  await limit('cf-stage:'+ip(req),10,600);
+  const record={id:crypto.randomUUID(),exp:Date.now()+15*60000,data:{...data,name:'테스트 Cloudflare',source:'test'},files};
+  const token=Buffer.from(JSON.stringify(record)).toString('base64url');
+  return json(res,200,{token:token+'.'+hmac(key,'noeun-form-v1:'+token)});
+ }
  if(b.action==='direct'){
   if(JSON.stringify(b).length>4250000||!uuid(b.id)||typeof b.ticket!=='string'||!/^[a-f0-9]{64}$/.test(b.ticket)||!Array.isArray(b.files))bad();
   const {data,files}=validate(b.payload,b.files);if(!configured()&&(!data.name.startsWith('테스트')||data.phone!=='010-0000-0000'))bad('테스트 모드: 성함은 테스트, 연락처는 010-0000-0000으로 입력해 주세요.');
