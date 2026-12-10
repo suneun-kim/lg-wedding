@@ -15,10 +15,13 @@ export default async function handler(req,res){try{
   // This release is administrator-only. Never enable public intake here.
   if(configured()||!testConfigured(req))throw new HttpError(403,'관리자 통합 테스트 전용입니다.');
   const key=process.env.CF_ALERT_SECRET;if(!key||key.length<32)throw new HttpError(503,'연동 키 설정을 확인해 주세요.');
-  const {data,files}=validate(b.payload,b.files);
+  const early=b.early===true;
+  if(early&&(b.payload?.agree!==true||b.payload?.mode==='model'&&b.files?.length&&b.payload?.agreeOptional!==true))bad('파일 저장 전 개인정보 동의를 확인해 주세요.');
+  const safeStub={purpose:'웨딩·혼수',other:'',year:2027,month:1,region:'테스트',mode:'model',products:[{product:'TV',models:['TEST']}],note:'',name:'테스트 Cloudflare',phone:'010-0000-0000',agree:true,agreeOptional:true,website:'',source:'test'};
+  const {data,files}=validate(early?safeStub:b.payload,b.files);
   if(!data.name.startsWith('테스트')||data.phone!=='010-0000-0000')bad('가상 테스트 정보만 입력해 주세요.');
   await limit('cf-stage:'+ip(req),10,600);
-  const record={id:crypto.randomUUID(),exp:Date.now()+15*60000,data:{...data,name:'테스트 Cloudflare',source:'test'},files};
+  const record={id:crypto.randomUUID(),exp:Date.now()+15*60000,data:{...data,name:'테스트 Cloudflare',source:'test'},files,...(early?{early:true}:{})};
   const token=Buffer.from(JSON.stringify(record)).toString('base64url');
   return json(res,200,{token:token+'.'+hmac(key,'noeun-form-v1:'+token)});
  }
