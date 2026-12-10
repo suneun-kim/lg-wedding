@@ -3,7 +3,25 @@ import {gas} from '../lib/gas.js';
 import {configured,testConfigured,addThreeMonths,origin,body,json,handle,limit,ip,verifyPassword,totp,eq,session,sessionSeconds,refreshSession,sendPush,hmac,cookie,authed,audit,uuid,bad,sendAlert,providerSend,receipt,HttpError,pushSubscription,sha,CHUNK} from '../lib/core.js';
 export default async function handler(req,res){try{
  if(!['ADMIN_PASSWORD_HASH','ADMIN_TOTP_SECRET','SESSION_SECRET','GAS_WEB_APP_URL','GAS_SHARED_SECRET'].every(k=>process.env[k]))throw new HttpError(503,'관리자 설정이 필요합니다.');if(req.method!=='POST')return json(res,405,{error:'잘못된 요청입니다.'});origin(req);const b=body(req);
- if(b.action==='login'){const t=Math.floor(Date.now()/30000),c=[t-1,t,t+1].find(x=>eq(totp(process.env.ADMIN_TOTP_SECRET,x),String(b.code)));const valid=verifyPassword(b.password,process.env.ADMIN_PASSWORD_HASH)&&c!==undefined;const key=x=>hmac(process.env.SESSION_SECRET,x);const check=await gas('login-guard',{ipKey:key('login:'+ip(req)),globalKey:key('login-global'),otpKey:valid?key('totp:'+c):null});if(check==='limited')throw new HttpError(429,'요청이 너무 많거나 이미 사용한 인증번호입니다. 잠시 후 다시 시도해 주세요.');if(!valid||check!=='ok')throw new HttpError(401,'비밀번호 또는 인증번호가 올바르지 않습니다.');const remember=b.remember===true;cookie(res,session(remember),sessionSeconds(remember));return json(res,200,{ok:true,publicKey:process.env.VAPID_PUBLIC_KEY||''});} 
+ if(b.action==='login'){
+  const diag={password:'not_checked',otp:'not_checked',guard:'not_called'};
+  try{
+   const t=Math.floor(Date.now()/30000);
+   const hash=process.env.ADMIN_PASSWORD_HASH;
+   diag.password=/^[a-f0-9]{32}:[a-f0-9]{64}$/.test(hash)?(verifyPassword(b.password,hash)?'match':'mismatch'):'invalid_hash_format';
+   let c;
+   try{c=[t-1,t,t+1].find(x=>eq(totp(process.env.ADMIN_TOTP_SECRET,x),String(b.code)));diag.otp=c!==undefined?'match':'mismatch';}catch{diag.otp='invalid_secret';throw new HttpError(503,'관리자 인증 설정을 확인해 주세요.');}
+   const valid=diag.password==='match'&&c!==undefined;
+   const key=x=>hmac(process.env.SESSION_SECRET,x);
+   diag.guard='request_failed';
+   const check=await gas('login-guard',{ipKey:key('login:'+ip(req)),globalKey:key('login-global'),otpKey:valid?key('totp:'+c):null});
+   diag.guard=['limited','ok','invalid'].includes(check)?check:'unexpected';
+   if(check==='limited')throw new HttpError(429,'요청이 너무 많거나 이미 사용한 인증번호입니다. 잠시 후 다시 시도해 주세요.');
+   if(!valid||check!=='ok')throw new HttpError(401,'비밀번호 또는 인증번호가 올바르지 않습니다.');
+   const remember=b.remember===true;cookie(res,session(remember),sessionSeconds(remember));return json(res,200,{ok:true,publicKey:process.env.VAPID_PUBLIC_KEY||''});
+  }finally{console.info('ADMIN_LOGIN_DIAG_V1 '+JSON.stringify(diag));}
+ }
+
  if(!authed(req))throw new HttpError(401,'관리자 로그인이 필요합니다.');if(b.action!=='logout')refreshSession(req,res);if(b.action==='session')return json(res,200,{ok:true,publicKey:process.env.VAPID_PUBLIC_KEY||''});if(b.action==='logout'){cookie(res,'',0);return json(res,200,{ok:true})}
  if(b.action==='list'){const offset=Number.isInteger(b.offset)&&b.offset>=0?Math.min(b.offset,100000):0;const result=await gas('list',{offset,auditAccess:true});const list=result.list.map(({ticket_hash,folder_id,...r})=>({...r,files:r.files.map(({drive_id,...f})=>f)}));return json(res,200,{...result,list,ready:configured(),test:testConfigured(req),publicKey:process.env.VAPID_PUBLIC_KEY||''});}
  if(b.action==='testPush'){const sub=pushSubscription(b.subscription),id=sha(sub.endpoint);await limit('device-test:'+id,8,3600);const subs=(await gas('push-list')).filter(x=>x.id===id);return json(res,200,{push:await sendPush('TEST-'+Date.now(),subs)});}
